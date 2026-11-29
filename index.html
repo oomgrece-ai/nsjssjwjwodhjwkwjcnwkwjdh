@@ -569,7 +569,7 @@ body{line-height:1.65}
 .remempty{font-size:var(--fs);color:var(--soft)}
 .mwrap{flex:0 0 auto}.mgrid{margin-top:10px}.cell{aspect-ratio:1/.8}.week{margin-top:12px}.legendrow{margin-top:10px}
 #summary{margin-top:8px;padding-top:10px}
-.tlframe{aspect-ratio:auto;height:70%}#tlVid{object-fit:contain;filter:saturate(.78) brightness(1.08) contrast(.9) blur(.6px) sepia(.08)}
+.tlframe{aspect-ratio:auto;height:70%}#tlVid{opacity:.01;pointer-events:none}#tlPrev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}
 .scrim.kb .pigbig{width:56px;height:52px}.scrim.kb .pigbig .pigsvg{width:56px;height:44px}.scrim.kb .pigbig .pigimg{width:56px;height:52px}
 .scrim.kb .chatpig{padding:0 0 4px;gap:6px}.scrim.kb .chatsheet,.chatsheet.kb{padding-bottom:10px}
 .scrim.kb .sheet.chatsheet{padding-bottom:10px}
@@ -697,6 +697,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
     </div>
     <div class="tlwrap" id="tlWrap">
       <div class="tlframe">
+        <canvas id="tlPrev"></canvas>
         <video id="tlVid" playsinline muted autoplay></video>
         <div class="tltime" id="tlTime">00:00:00</div>
       </div>
@@ -1331,7 +1332,7 @@ $('#measStop').addEventListener('click',stopMeasure);
 $('#measCancel').addEventListener('click',closeMeasure);
 
 /* ---------- 타임랩스 ---------- */
-var TL={on:false,frames:[],max:1800,every:2000,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0,mir:(function(){try{return +localStorage.getItem('tlmir')||0}catch(e){return 0}})()};
+var TL={on:false,frames:[],max:900,every:500,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0,mir:(function(){try{return +localStorage.getItem('tlmir')||0}catch(e){return 0}})()};
 var measMode='normal';
 var tlVid=$('#tlVid'),tlTime=$('#tlTime'),tlTag=$('#tlTag');
 var tlSaveScrim=$('#tlSaveScrim'),tlLen=$('#tlLen'),tlSize=$('#tlSize'),tlMsg=$('#tlMsg');
@@ -1351,7 +1352,7 @@ function tlMime(){
 }
 function startTL(){
   var por=window.innerHeight>window.innerWidth;TL.w=por?720:1280;TL.h=por?1280:720;
-  TL.on=true;TL.frames=[];TL.blob=null;TL.every=2000;TL.busy=false;
+  TL.on=true;TL.frames=[];TL.blob=null;TL.every=500;TL.busy=false;
   tlTag.textContent=(TM.mode===SLEEP?'수면':(TM.tag||''));
   tlTime.textContent=tlClock(0);
   measScrim.classList.add('tlon');
@@ -1365,16 +1366,15 @@ function tlFail(msg){
   measMsg.textContent=msg;
 }
 function tlApplyRot(){
-  var f=tlVid.parentNode,fw=f.clientWidth,fh=f.clientHeight,odd=TL.rot%2===1;
-  tlVid.style.width=(odd?fh:fw)+'px';tlVid.style.height=(odd?fw:fh)+'px';
-  tlVid.style.objectFit='contain';
-  tlVid.style.transform='translate(-50%,-50%) rotate('+(TL.rot*90)+'deg) scaleX('+(TL.mir?-1:1)+')';
+  var f=tlVid.parentNode,fw=f.clientWidth,fh=f.clientHeight;
+  var k=Math.min(fw/TL.w,fh/TL.h);
+  tlPrev.style.width=Math.round(TL.w*k)+'px';tlPrev.style.height=Math.round(TL.h*k)+'px';
 }
 function openCam(){
   var c={audio:false,video:{facingMode:TL.facing,width:{ideal:1280},height:{ideal:720}}};
   navigator.mediaDevices.getUserMedia(c).then(function(s){
     if(!TL.on){s.getTracks().forEach(function(t){t.stop()});return}
-    TL.stream=s;tlVid.srcObject=s;tlApplyRot();
+    TL.stream=s;tlVid.srcObject=s;tlApplyRot();if(!TL.pl){TL.pl=true;tlPrevLoop()}
     var p=tlVid.play();if(p&&p.catch)p.catch(function(){});
     clearInterval(TL.timerId);
     TL.timerId=setInterval(tlShot,TL.every);
@@ -1405,15 +1405,32 @@ function tlShot(){
   var W=TL.w,H=TL.h;
   tlCanvas.width=W;tlCanvas.height=H;
   var ctx=tlCanvas.getContext('2d');
-  var odd=TL.rot%2===1,sc=odd?Math.min(W/vh,H/vw):Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
-  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(TL.rot*Math.PI/2);if(TL.mir)ctx.scale(-1,1);
-  ctx.drawImage(tlVid,-dw/2,-dh/2,dw,dh);
-  ctx.restore();
-  tlFilter(ctx,W,H);
+  tlDraw(ctx,W,H);
   tlStamp(ctx,W,H);
   if(!tlCanvas.toBlob)return;
   tlCanvas.toBlob(function(b){if(b&&TL.on)TL.frames.push(b)},'image/jpeg',0.82);
+}
+/* 영상 한 장을 그리고 필터까지 (저장용·미리보기 공통) */
+function tlDraw(ctx,W,H){
+  var vw=tlVid.videoWidth,vh=tlVid.videoHeight;
+  if(!vw||!vh)return;
+  var sc=Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(W/2,H/2);if(TL.mir)ctx.scale(-1,1);
+  ctx.drawImage(tlVid,-dw/2,-dh/2,dw,dh);
+  ctx.restore();
+  tlFilter(ctx,W,H);
+}
+var tlPrev=$('#tlPrev'),tlPrevT=0;
+function tlPrevLoop(){
+  if(!TL.on){tlPrev.style.display='none';TL.pl=false;return}
+  requestAnimationFrame(tlPrevLoop);
+  var n=Date.now();if(n-tlPrevT<80)return;tlPrevT=n;
+  if(!TL.stream||!tlVid.videoWidth)return;
+  var pw=Math.round(TL.w/2.5),ph=Math.round(TL.h/2.5);
+  if(tlPrev.width!==pw||tlPrev.height!==ph){tlPrev.width=pw;tlPrev.height=ph}
+  tlDraw(tlPrev.getContext('2d'),pw,ph);
+  tlPrev.style.display='block';
 }
 /* 뽀용뽀용 필터: 부드러운 번짐 + 채도 살짝 낮춤 + 분홍빛 뽀얀 톤 (자동) */
 var TLG=null;
@@ -1422,7 +1439,7 @@ function tlFilter(ctx,W,H){
     if(!TLG)TLG=document.createElement('canvas');
     var sw=Math.max(16,W>>3),sh=Math.max(9,H>>3);
     TLG.width=sw;TLG.height=sh;
-    TLG.getContext('2d').drawImage(tlCanvas,0,0,sw,sh);
+    TLG.getContext('2d').drawImage(ctx.canvas,0,0,sw,sh);
     ctx.save();
     ctx.imageSmoothingEnabled=true;
     ctx.globalCompositeOperation='screen';ctx.globalAlpha=0.42;
