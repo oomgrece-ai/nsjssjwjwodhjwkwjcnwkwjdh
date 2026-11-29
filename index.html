@@ -569,7 +569,7 @@ body{line-height:1.65}
 .remempty{font-size:var(--fs);color:var(--soft)}
 .mwrap{flex:0 0 auto}.mgrid{margin-top:10px}.cell{aspect-ratio:1/.8}.week{margin-top:12px}.legendrow{margin-top:10px}
 #summary{margin-top:8px;padding-top:10px}
-.tlframe{aspect-ratio:auto;height:70%}#tlVid{object-fit:contain;filter:saturate(.85) brightness(1.05) contrast(.95)}
+.tlframe{aspect-ratio:auto;height:70%}#tlVid{object-fit:contain;filter:saturate(.78) brightness(1.08) contrast(.9) blur(.6px) sepia(.08)}
 .scrim.kb .pigbig{width:56px;height:52px}.scrim.kb .pigbig .pigsvg{width:56px;height:44px}.scrim.kb .pigbig .pigimg{width:56px;height:52px}
 .scrim.kb .chatpig{padding:0 0 4px;gap:6px}.scrim.kb .chatsheet,.chatsheet.kb{padding-bottom:10px}
 .scrim.kb .sheet.chatsheet{padding-bottom:10px}
@@ -702,7 +702,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
       </div>
       <div class="tlhud">
         <span class="tltag" id="tlTag"></span>
-        <span class="tlhb"><button class="tlflip" id="tlMir">좌우</button><button class="tlflip" id="tlRot">회전</button><button class="tlflip" id="tlFlip">전환</button></span>
+        <span class="tlhb"><button class="tlflip" id="tlMir">좌우</button><button class="tlflip" id="tlFlip">전환</button></span>
       </div>
       <div class="tlbtns">
         <button class="btn" id="tlPause">일시정지</button>
@@ -1349,6 +1349,7 @@ function tlMime(){
   return '';
 }
 function startTL(){
+  var por=window.innerHeight>window.innerWidth;TL.w=por?720:1280;TL.h=por?1280:720;
   TL.on=true;TL.frames=[];TL.blob=null;TL.every=2000;TL.busy=false;
   tlTag.textContent=(TM.mode===SLEEP?'수면':(TM.tag||''));
   tlTime.textContent=tlClock(0);
@@ -1423,11 +1424,12 @@ function tlFilter(ctx,W,H){
     TLG.getContext('2d').drawImage(tlCanvas,0,0,sw,sh);
     ctx.save();
     ctx.imageSmoothingEnabled=true;
-    ctx.globalCompositeOperation='screen';ctx.globalAlpha=0.28;
+    ctx.globalCompositeOperation='screen';ctx.globalAlpha=0.42;
     ctx.drawImage(TLG,0,0,W,H);
     ctx.globalCompositeOperation='source-over';
-    ctx.globalAlpha=0.12;ctx.fillStyle='#EDE6E4';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=0.07;ctx.fillStyle='#FFD9E2';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=0.20;ctx.fillStyle='#EDE6E4';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=0.13;ctx.fillStyle='#FFC9D8';ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=0.35;ctx.fillStyle='#FFE3EA';ctx.fillRect(0,0,W,H);
     ctx.restore();
   }catch(e){}
 }
@@ -1538,7 +1540,6 @@ $('#tlPause').addEventListener('click',function(){
 });
 $('#tlStop').addEventListener('click',stopMeasure);
 $('#tlMir').addEventListener('click',function(){TL.mir=TL.mir?0:1;try{localStorage.setItem('tlmir',String(TL.mir))}catch(e){}tlApplyRot()});
-$('#tlRot').addEventListener('click',function(){TL.rot=(TL.rot+1)%4;tlApplyRot()});
 window.addEventListener('resize',function(){if(TL.on)tlApplyRot()});
 $('#tlFlip').addEventListener('click',function(){
   TL.facing=(TL.facing==='user')?'environment':'user';
