@@ -594,7 +594,9 @@ body{line-height:1.65}
 .cmsg.pig{background:var(--blush)}
 #summary{justify-content:space-around;font-size:var(--fs)}
 #summary .it b{font-size:var(--fs)}
-.dayrow{justify-content:center}
+.dayrow{justify-content:center;position:relative}
+.daymenu{position:absolute;right:0;top:0;width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:transparent}
+.daymenu i{display:block;width:18px;height:1.5px;background:var(--mid)}
 .remhome.todo{gap:12px;padding:6px 2px}
 .remhome.todo .remrow{font-size:var(--fs);padding-bottom:10px;box-shadow:inset 0 -1px 0 var(--line)}
 .remhome.todo .remrow:before{flex:0 0 6px;height:6px}
@@ -1033,7 +1035,7 @@ function renderDay(){
         '<button class="navbtn" data-act="dnext" aria-label="다음 날"'+((k>=nk)?' disabled':'')+'>›</button>'+
       '</div>'+
       '<div class="measure"><button id="measOpen" data-act="measure">측정</button></div>'+
-      '<div class="dayrow"><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
+      '<div class="dayrow"><button class="daymenu" data-act="adjopen" aria-label="보정"><i></i><i></i><i></i></button><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
       (slp?'<div class="adjrow sl">'+slp+'</div>':'')+
       (adj?'<div class="adjrow">'+adj+'</div>':'')+
     '</div>';
@@ -1219,6 +1221,7 @@ viewEl.addEventListener('click',function(e){
   if(a){
     var act=a.dataset.act;
     if(act==='measure')openMeasure();
+    else if(act==='adjopen'){adjFromDay=true;openMeasure();adjOpen()}
     else if(act==='dprev'){var p=parseKey(viewDay);viewDay=key(new Date(p.getFullYear(),p.getMonth(),p.getDate()-1));tlKey=null;render()}
     else if(act==='dnext'){var q=parseKey(viewDay);var nk=todayKey();var nn=key(new Date(q.getFullYear(),q.getMonth(),q.getDate()+1));if(nn<=nk){viewDay=nn;tlKey=null;render()}}
     else if(act==='mprev'){vm.m--;if(vm.m<0){vm.m=11;vm.y--}render()}
@@ -1273,8 +1276,11 @@ function adjPaint(){
   $('#adjSubj').innerHTML=h;
   $('#adjPlus').setAttribute('aria-selected',String(ADJ.sign>0));$('#adjMinus').setAttribute('aria-selected',String(ADJ.sign<0));
 }
-$('#measMenu').addEventListener('click',function(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjH').value='';$('#adjM').value='';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')});
-$('#adjClose').addEventListener('click',function(){$('#adjPanel').classList.remove('on')});
+var adjFromDay=false;
+function adjOpen(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjH').value='';$('#adjM').value='';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')}
+function adjShut(){$('#adjPanel').classList.remove('on');if(adjFromDay){adjFromDay=false;measScrim.classList.remove('open')}}
+$('#measMenu').addEventListener('click',function(){adjFromDay=false;adjOpen()});
+$('#adjClose').addEventListener('click',adjShut);
 $('#adjSubj').addEventListener('click',function(e){var b=e.target.closest('[data-as]');if(!b)return;ADJ.s=b.dataset.as;adjPaint()});
 $('#adjPlus').addEventListener('click',function(){ADJ.sign=1;adjPaint()});
 $('#adjMinus').addEventListener('click',function(){ADJ.sign=-1;adjPaint()});
@@ -1284,7 +1290,7 @@ $('#adjSave').addEventListener('click',function(){
   var rec={id:uid(),date:todayKey(),time:'',minutes:ADJ.sign*m,subject:String(ADJ.s).slice(0,20)};
   $('#adjMsg').textContent='';
   addRecord(rec,function(res){
-    if(res&&res.ok){$('#adjPanel').classList.remove('on');measScrim.classList.remove('open')}
+    if(res&&res.ok){adjFromDay=false;$('#adjPanel').classList.remove('on');measScrim.classList.remove('open')}
     else $('#adjMsg').textContent='저장 안 됨';
   });
 });
