@@ -621,8 +621,9 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 .gcap{display:none}
 #summary .it:first-child{display:none}
 #summary{justify-content:center!important}
-#summary .it,#summary .it b{font-size:18px!important}
-#sync{display:none}
+#summary .it,#summary .it b{font-size:var(--fs)!important}
+header{position:relative}
+#sync{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:var(--fs);color:var(--soft);margin:0;padding:0;min-height:0}
 .ymo{font-size:8px}.ygrid{grid-template-rows:10px repeat(7,auto)}
 </style>
 </head>
@@ -630,6 +631,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 <div class="app">
   <main class="shell">
     <header>
+      <div id="sync" aria-live="polite"></div>
       <h1>간절할수록이상은현실이된다</h1>
       
       <button class="icon" id="backupBtn" aria-label="동기화">
@@ -653,7 +655,6 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
     </nav>
     <section id="view" role="tabpanel"></section>
     <footer id="summary"></footer>
-    <div id="sync" aria-live="polite"></div>
   </main>
 </div>
 
