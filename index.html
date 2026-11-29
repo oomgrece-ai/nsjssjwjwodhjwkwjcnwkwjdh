@@ -595,8 +595,9 @@ body{line-height:1.65}
 #summary{justify-content:space-around;font-size:var(--fs)}
 #summary .it b{font-size:var(--fs)}
 .dayrow{justify-content:center;position:relative}
-.daymenu{position:absolute;right:0;top:0;width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:transparent}
-.daymenu i{display:block;width:18px;height:1.5px;background:var(--mid)}
+.measure{position:relative}
+.daymenu{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;background:transparent;z-index:2}
+.daymenu i{display:block;width:12px;height:1.3px;background:var(--blush-ink)}
 .remhome.todo{gap:12px;padding:6px 2px}
 .remhome.todo .remrow{font-size:var(--fs);padding-bottom:10px;box-shadow:inset 0 -1px 0 var(--line)}
 .remhome.todo .remrow:before{flex:0 0 6px;height:6px}
@@ -1034,8 +1035,8 @@ function renderDay(){
         '<div class="daydate">'+(d0.getMonth()+1)+'.'+pad(d0.getDate())+' '+WD[d0.getDay()]+'</div>'+
         '<button class="navbtn" data-act="dnext" aria-label="다음 날"'+((k>=nk)?' disabled':'')+'>›</button>'+
       '</div>'+
-      '<div class="measure"><button id="measOpen" data-act="measure">측정</button></div>'+
-      '<div class="dayrow"><button class="daymenu" data-act="adjopen" aria-label="보정"><i></i><i></i><i></i></button><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
+      '<div class="measure"><button id="measOpen" data-act="measure">측정</button><button class="daymenu" data-act="adjopen" aria-label="보정"><i></i><i></i><i></i></button></div>'+
+      '<div class="dayrow"><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
       (slp?'<div class="adjrow sl" style="--h:'+H+'px">'+slp+'</div>':'')+
       (adj?'<div class="adjrow">'+adj+'</div>':'')+
     '</div>';
