@@ -198,7 +198,7 @@ header .icon:last-child{margin-right:-4px}
 .adjpill i.z{color:var(--powder-ink)}
 .adjpill button{width:18px;height:18px;display:grid;place-items:center;color:var(--dim);font-size:var(--fs);font-weight:300,line-height:1}
 .adjpill button:active{color:var(--ink)}
-.adjrow.sl{gap:3px;margin-top:6px}.adjrow.sl .adjpill{font-size:10px;padding:1px 2px 1px 6px;gap:3px;letter-spacing:.02em}.adjrow.sl .adjpill button{width:14px;height:14px;font-size:10px}
+.adjrow.sl{gap:3px;margin:20px auto 0;width:calc(24px + 12*var(--h));padding-left:24px;box-sizing:border-box;justify-content:flex-start}.adjrow.sl .adjpill{font-size:10px;padding:1px 2px 1px 6px;gap:3px;letter-spacing:.02em}.adjrow.sl .adjpill button{width:14px;height:14px;font-size:10px}
 
 /* ---------- 한 달 ---------- */
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1036,7 +1036,7 @@ function renderDay(){
       '</div>'+
       '<div class="measure"><button id="measOpen" data-act="measure">측정</button></div>'+
       '<div class="dayrow"><button class="daymenu" data-act="adjopen" aria-label="보정"><i></i><i></i><i></i></button><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
-      (slp?'<div class="adjrow sl">'+slp+'</div>':'')+
+      (slp?'<div class="adjrow sl" style="--h:'+H+'px">'+slp+'</div>':'')+
       (adj?'<div class="adjrow">'+adj+'</div>':'')+
     '</div>';
 
