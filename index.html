@@ -393,7 +393,7 @@ header .icon:last-child{margin-right:-4px}
 .adjp.on{display:flex}
 .adjb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .adjb .mode[aria-selected="true"]{background:var(--blush);color:var(--blush-ink)}
-.adjnum{align-items:center}.adjnum input{width:64px;font-size:16px;text-align:center;padding:8px 4px;background:var(--line);border:0;border-radius:0;color:var(--ink)}.adjnum span{font-size:var(--fs);color:var(--mid)}
+.adjnum{align-items:center}.adjnum input{width:104px;font-size:16px;text-align:center;padding:8px 4px;background:var(--line);border:0;border-radius:0;color:var(--ink)}.adjnum span{font-size:var(--fs);color:var(--mid)}
 .adjb .btn{min-width:110px}
 #measToggle,#measCancel{display:none!important}
 .mbtns{display:flex!important;justify-content:center}
@@ -701,8 +701,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
     <div class="adjp" id="adjPanel">
       <div class="mk">보정</div>
       <div class="adjb" id="adjSubj"></div>
-      <div class="adjb"><button class="mode" id="adjPlus" aria-selected="true">더하기</button><button class="mode" id="adjMinus" aria-selected="false">빼기</button></div>
-      <div class="adjb adjnum"><input id="adjH" type="number" inputmode="numeric" min="0" max="23" placeholder="0"><span>시간</span><input id="adjM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>분</span></div>
+      <div class="adjb adjnum"><input id="adjS" type="time" value="00:00"><span>–</span><input id="adjE" type="time" value="00:00"></div>
       <p class="mmsg" id="adjMsg" aria-live="polite"></p>
       <div class="adjb"><button class="btn sage" id="adjSave">저장</button><button class="btn" id="adjClose">닫기</button></div>
     </div>
@@ -1277,19 +1276,20 @@ var ADJ={s:'',sign:1};
 function adjPaint(){
   var h=SUBJECTS.concat([SLEEP]).map(function(x){return '<button class="mode" data-as="'+esc(x)+'" aria-selected="'+(ADJ.s===x)+'">'+esc(x)+'</button>'}).join('');
   $('#adjSubj').innerHTML=h;
-  $('#adjPlus').setAttribute('aria-selected',String(ADJ.sign>0));$('#adjMinus').setAttribute('aria-selected',String(ADJ.sign<0));
 }
 var adjFromDay=false;
-function adjOpen(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjH').value='';$('#adjM').value='';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')}
+function adjOpen(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjS').value='00:00';$('#adjE').value='00:00';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')}
 function adjShut(){$('#adjPanel').classList.remove('on');if(adjFromDay){adjFromDay=false;measScrim.classList.remove('open')}}
 $('#adjClose').addEventListener('click',adjShut);
 $('#adjSubj').addEventListener('click',function(e){var b=e.target.closest('[data-as]');if(!b)return;ADJ.s=b.dataset.as;adjPaint()});
-$('#adjPlus').addEventListener('click',function(){ADJ.sign=1;adjPaint()});
-$('#adjMinus').addEventListener('click',function(){ADJ.sign=-1;adjPaint()});
 $('#adjSave').addEventListener('click',function(){
-  var m=(parseInt($('#adjH').value,10)||0)*60+(parseInt($('#adjM').value,10)||0);
-  if(m<=0){$('#adjMsg').textContent='시간을 넣어줘';return}
-  var rec={id:uid(),date:todayKey(),time:'',minutes:ADJ.sign*m,subject:String(ADJ.s).slice(0,20)};
+  var sv=$('#adjS').value.split(':'),ev=$('#adjE').value.split(':');
+  var sm=(parseInt(sv[0],10)||0)*60+(parseInt(sv[1],10)||0),em=(parseInt(ev[0],10)||0)*60+(parseInt(ev[1],10)||0);
+  var m=(em-sm+1440)%1440;
+  if(m<=0){$('#adjMsg').textContent='시작과 끝이 같아';return}
+  var nw=new Date(),cd=new Date(nw.getFullYear(),nw.getMonth(),nw.getDate()),nm=nw.getHours()*60+nw.getMinutes();
+  if(em<sm||sm>nm)cd=new Date(cd.getFullYear(),cd.getMonth(),cd.getDate()-1);
+  var rec={id:uid(),date:key(cd),time:pad(Math.floor(sm/60))+':'+pad(sm%60),minutes:m,subject:String(ADJ.s).slice(0,20)};
   $('#adjMsg').textContent='';
   addRecord(rec,function(res){
     if(res&&res.ok){adjFromDay=false;$('#adjPanel').classList.remove('on');measScrim.classList.remove('open')}
@@ -1407,7 +1407,7 @@ function tlMime(){
   for(var i=0;i<list.length;i++)if(MediaRecorder.isTypeSupported(list[i]))return list[i];
   return '';
 }
-function tlSize(){
+function tlCalcSize(){
   var iw=window.innerWidth||393,ih=window.innerHeight||852;
   if(ih>iw){TL.w=720;TL.h=Math.round(720*ih/iw/2)*2}else{TL.h=720;TL.w=Math.round(720*iw/ih/2)*2}
 }
@@ -1417,7 +1417,7 @@ function tlFitDraw(ctx,src,sw,sh,W,H){
   ctx.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
 }
 function startTL(){
-  tlSize();TL.ew=TL.w;TL.eh=TL.h;
+  tlCalcSize();TL.ew=TL.w;TL.eh=TL.h;
   TL.on=true;TL.frames=[];TL.blob=null;TL.every=500;TL.busy=false;
   tlTag.textContent=(TM.mode===SLEEP?'수면':(TM.tag||''));
   tlTime.textContent=tlClock(0);
@@ -1677,7 +1677,7 @@ $('#tlPause').addEventListener('click',function(){
 });
 $('#tlStop').addEventListener('click',stopMeasure);
 $('#tlMir').addEventListener('click',function(){TL.mir=TL.mir?0:1;try{localStorage.setItem('tlmir',String(TL.mir))}catch(e){}tlApplyRot()});
-window.addEventListener('resize',function(){if(TL.on){tlSize();tlApplyRot()}});
+window.addEventListener('resize',function(){if(TL.on){tlCalcSize();tlApplyRot()}});
 $('#tlFlip').addEventListener('click',function(){
   TL.facing=(TL.facing==='user')?'environment':'user';
   stopCam();
