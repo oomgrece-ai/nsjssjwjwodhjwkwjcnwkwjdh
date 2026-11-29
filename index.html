@@ -569,7 +569,7 @@ body{line-height:1.65}
 .remempty{font-size:var(--fs);color:var(--soft)}
 .mwrap{flex:0 0 auto}.mgrid{margin-top:10px}.cell{aspect-ratio:1/.8}.week{margin-top:12px}.legendrow{margin-top:10px}
 #summary{margin-top:8px;padding-top:10px}
-.tlframe{aspect-ratio:auto;height:70%}#tlVid{opacity:.01;pointer-events:none}#tlPrev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}
+.tlframe{aspect-ratio:auto;height:100%}#tlVid{opacity:.01;pointer-events:none}#tlPrev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}
 .scrim.kb .pigbig{width:56px;height:52px}.scrim.kb .pigbig .pigsvg{width:56px;height:44px}.scrim.kb .pigbig .pigimg{width:56px;height:52px}
 .scrim.kb .chatpig{padding:0 0 4px;gap:6px}.scrim.kb .chatsheet,.chatsheet.kb{padding-bottom:10px}
 .scrim.kb .sheet.chatsheet{padding-bottom:10px}
@@ -1351,7 +1351,8 @@ function tlMime(){
   return '';
 }
 function startTL(){
-  var por=window.innerHeight>window.innerWidth;TL.w=por?720:1280;TL.h=por?1280:720;
+  var iw=window.innerWidth||393,ih=window.innerHeight||852,por=ih>iw;
+  if(por){TL.w=720;TL.h=Math.round(720*ih/iw/2)*2}else{TL.h=720;TL.w=Math.round(720*iw/ih/2)*2}
   TL.on=true;TL.frames=[];TL.blob=null;TL.every=500;TL.busy=false;
   tlTag.textContent=(TM.mode===SLEEP?'수면':(TM.tag||''));
   tlTime.textContent=tlClock(0);
@@ -1367,7 +1368,7 @@ function tlFail(msg){
 }
 function tlApplyRot(){
   var f=tlVid.parentNode,fw=f.clientWidth,fh=f.clientHeight;
-  var k=Math.min(fw/TL.w,fh/TL.h);
+  var k=Math.max(fw/TL.w,fh/TL.h);
   tlPrev.style.width=Math.round(TL.w*k)+'px';tlPrev.style.height=Math.round(TL.h*k)+'px';
 }
 function openCam(){
@@ -1453,7 +1454,7 @@ function tlFilter(ctx,W,H){
 }
 function tlStamp(ctx,W,H){
   var t=tlClock(Math.floor(elapsedMs()/1000));
-  var fs=Math.round(H*0.058);
+  var fs=Math.round(Math.min(W,H)*0.058);
   ctx.font='300 '+fs+'px Pretendard, "Apple SD Gothic Neo", sans-serif';
   ctx.textAlign='right';ctx.textBaseline='alphabetic';
   var rx=Math.round(W*0.032),by=Math.round(H*0.94);
@@ -1502,7 +1503,7 @@ function tlEncodeWC(frames,done){
   if(!frames.length){done(null);return}
   var W=TL.w,H=TL.h,fin=false;
   function end(b){if(fin)return;fin=true;done(b)}
-  var cfg={codec:'avc1.42001f',width:W,height:H,bitrate:4000000,framerate:30};
+  var cfg={codec:'avc1.640028',width:W,height:H,bitrate:4000000,framerate:30};
   VideoEncoder.isConfigSupported(cfg).then(function(r){
     if(!r||!r.supported){end(null);return}
     var target=new Mp4Muxer.ArrayBufferTarget();
