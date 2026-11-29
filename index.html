@@ -395,6 +395,9 @@ header .icon:last-child{margin-right:-4px}
 .adjb .mode[aria-selected="true"]{background:var(--blush);color:var(--blush-ink)}
 .adjnum{align-items:center}.adjnum input{width:64px;font-size:16px;text-align:center;padding:8px 4px;background:var(--line);border:0;border-radius:0;color:var(--ink)}.adjnum span{font-size:var(--fs);color:var(--mid)}
 .adjb .btn{min-width:110px}
+#measToggle,#measCancel{display:none!important}
+.mbtns{display:flex!important;justify-content:center}
+#measStop{background:var(--blush)!important;color:var(--blush-ink)!important;min-width:min(260px,70vw)}
 .mfoot{position:absolute;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));display:flex;justify-content:center}
 .mfoot button{font-size:var(--fs);font-weight:300;letter-spacing:.34em;text-indent:.34em;color:var(--soft);padding:10px 18px}
 .mfoot button:active{color:var(--ink)}
@@ -687,7 +690,6 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 <div id="measScrim" role="dialog" aria-modal="true" aria-labelledby="measTitle">
   <div class="meas">
     <div id="measPick">
-      <button class="mmenu" id="measMenu" aria-label="보정"><i></i><i></i><i></i></button>
       <div class="mk" id="measTitle">측정</div>
       <div class="modes" id="measMode" role="group" aria-label="측정 방식">
         <button class="mode" data-mode="normal" aria-selected="true">일반</button>
@@ -1280,7 +1282,6 @@ function adjPaint(){
 var adjFromDay=false;
 function adjOpen(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjH').value='';$('#adjM').value='';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')}
 function adjShut(){$('#adjPanel').classList.remove('on');if(adjFromDay){adjFromDay=false;measScrim.classList.remove('open')}}
-$('#measMenu').addEventListener('click',function(){adjFromDay=false;adjOpen()});
 $('#adjClose').addEventListener('click',adjShut);
 $('#adjSubj').addEventListener('click',function(e){var b=e.target.closest('[data-as]');if(!b)return;ADJ.s=b.dataset.as;adjPaint()});
 $('#adjPlus').addEventListener('click',function(){ADJ.sign=1;adjPaint()});
