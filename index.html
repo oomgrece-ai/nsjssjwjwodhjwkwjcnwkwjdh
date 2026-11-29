@@ -740,6 +740,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
   </div>
 </div>
 
+<script src="mp4-muxer.js"></script>
 <script>
 /* ============================================================
    간절할수록이상은현실이된다 · 공부/수면 잔디
@@ -1471,6 +1472,50 @@ function tlFinish(){
 }
 /* 모은 프레임을 30fps로 다시 그려서 동영상으로 (영상은 서버·시트에 저장 안 함) */
 function tlEncode(done){
+  var fr=TL.frames;
+  if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&window.createImageBitmap){
+    tlEncodeWC(fr,function(b){
+      if(b){TL.frames=[];TL.mime='video/mp4';done(b)}
+      else{TL.frames=fr;tlEncodeMR(done)}
+    });
+  }else tlEncodeMR(done);
+}
+/* H.264 mp4로 직접 인코딩 (아이폰에서도 재생되는 일반 mp4) */
+function tlEncodeWC(frames,done){
+  if(!frames.length){done(null);return}
+  var W=TL.w,H=TL.h,fin=false;
+  function end(b){if(fin)return;fin=true;done(b)}
+  var cfg={codec:'avc1.42001f',width:W,height:H,bitrate:4000000,framerate:30};
+  VideoEncoder.isConfigSupported(cfg).then(function(r){
+    if(!r||!r.supported){end(null);return}
+    var target=new Mp4Muxer.ArrayBufferTarget();
+    var muxer=new Mp4Muxer.Muxer({target:target,video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
+    var enc=new VideoEncoder({output:function(c,m){muxer.addVideoChunk(c,m)},error:function(){end(null)}});
+    enc.configure(cfg);
+    var cvs=document.createElement('canvas');cvs.width=W;cvs.height=H;
+    var ctx=cvs.getContext('2d');
+    var dup=Math.max(1,Math.ceil(30/frames.length)),k=0,i=0;
+    function next(){
+      if(fin)return;
+      if(i>=frames.length){
+        enc.flush().then(function(){muxer.finalize();end(new Blob([target.buffer],{type:'video/mp4'}))}).catch(function(){end(null)});
+        return;
+      }
+      var fb=frames[i++];
+      if(i%30===0)tlMsg.textContent=Math.round(i/frames.length*100)+'%';
+      createImageBitmap(fb).then(function(bm){
+        ctx.drawImage(bm,0,0,W,H);if(bm.close)bm.close();
+        for(var d=0;d<dup;d++){
+          var vf=new VideoFrame(cvs,{timestamp:Math.round(k*1000000/30),duration:Math.round(1000000/30)});
+          enc.encode(vf,{keyFrame:k%60===0});vf.close();k++;
+        }
+        setTimeout(next,0);
+      }).catch(function(){end(null)});
+    }
+    next();
+  }).catch(function(){end(null)});
+}
+function tlEncodeMR(done){
   var frames=TL.frames;TL.frames=[];
   var mime=tlMime();
   if(!frames.length||!mime){done(null);return}
