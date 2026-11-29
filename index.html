@@ -443,6 +443,8 @@ header .icon:last-child{margin-right:-4px}
   font-size:var(--fs);font-weight:400;letter-spacing:.24em;color:#FFFFFF;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px rgba(0,0,0,.5);
 }
+.tlhb{display:flex;gap:6px;flex:0 0 auto}
+#tlVid{position:absolute;left:50%;top:50%;transform-origin:center center}
 .tlflip{
   flex:0 0 auto;padding:7px 10px;background:rgba(255,255,255,.14);
   font-size:var(--fs);font-weight:400;letter-spacing:.2em;text-indent:.2em;color:#FFFFFF;
@@ -700,7 +702,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
       </div>
       <div class="tlhud">
         <span class="tltag" id="tlTag"></span>
-        <button class="tlflip" id="tlFlip">전환</button>
+        <span class="tlhb"><button class="tlflip" id="tlRot">회전</button><button class="tlflip" id="tlFlip">전환</button></span>
       </div>
       <div class="tlbtns">
         <button class="btn" id="tlPause">일시정지</button>
@@ -1328,7 +1330,7 @@ $('#measStop').addEventListener('click',stopMeasure);
 $('#measCancel').addEventListener('click',closeMeasure);
 
 /* ---------- 타임랩스 ---------- */
-var TL={on:false,frames:[],max:1800,every:2000,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false};
+var TL={on:false,frames:[],max:1800,every:2000,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0};
 var measMode='normal';
 var tlVid=$('#tlVid'),tlTime=$('#tlTime'),tlTag=$('#tlTag');
 var tlSaveScrim=$('#tlSaveScrim'),tlLen=$('#tlLen'),tlSize=$('#tlSize'),tlMsg=$('#tlMsg');
@@ -1360,11 +1362,17 @@ function tlFail(msg){
   stopCam();
   measMsg.textContent=msg;
 }
+function tlApplyRot(){
+  var f=tlVid.parentNode,fw=f.clientWidth,fh=f.clientHeight,odd=TL.rot%2===1;
+  tlVid.style.width=(odd?fh:fw)+'px';tlVid.style.height=(odd?fw:fh)+'px';
+  tlVid.style.objectFit='contain';
+  tlVid.style.transform='translate(-50%,-50%) rotate('+(TL.rot*90)+'deg) scaleX(1)';
+}
 function openCam(){
   var c={audio:false,video:{facingMode:TL.facing,width:{ideal:1280},height:{ideal:720}}};
   navigator.mediaDevices.getUserMedia(c).then(function(s){
     if(!TL.on){s.getTracks().forEach(function(t){t.stop()});return}
-    TL.stream=s;tlVid.srcObject=s;
+    TL.stream=s;tlVid.srcObject=s;tlApplyRot();
     var p=tlVid.play();if(p&&p.catch)p.catch(function(){});
     clearInterval(TL.timerId);
     TL.timerId=setInterval(tlShot,TL.every);
@@ -1395,9 +1403,11 @@ function tlShot(){
   var W=TL.w,H=TL.h;
   tlCanvas.width=W;tlCanvas.height=H;
   var ctx=tlCanvas.getContext('2d');
-  var sc=Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
+  var odd=TL.rot%2===1,sc=odd?Math.min(W/vh,H/vw):Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-  ctx.drawImage(tlVid,(W-dw)/2,(H-dh)/2,dw,dh);
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(TL.rot*Math.PI/2);
+  ctx.drawImage(tlVid,-dw/2,-dh/2,dw,dh);
+  ctx.restore();
   tlFilter(ctx,W,H);
   tlStamp(ctx,W,H);
   if(!tlCanvas.toBlob)return;
@@ -1527,6 +1537,8 @@ $('#tlPause').addEventListener('click',function(){
   this.textContent=TM.run?'일시정지':'재개';
 });
 $('#tlStop').addEventListener('click',stopMeasure);
+$('#tlRot').addEventListener('click',function(){TL.rot=(TL.rot+1)%4;tlApplyRot()});
+window.addEventListener('resize',function(){if(TL.on)tlApplyRot()});
 $('#tlFlip').addEventListener('click',function(){
   TL.facing=(TL.facing==='user')?'environment':'user';
   stopCam();
