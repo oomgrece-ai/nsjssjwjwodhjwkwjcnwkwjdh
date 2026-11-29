@@ -702,7 +702,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
       </div>
       <div class="tlhud">
         <span class="tltag" id="tlTag"></span>
-        <span class="tlhb"><button class="tlflip" id="tlRot">회전</button><button class="tlflip" id="tlFlip">전환</button></span>
+        <span class="tlhb"><button class="tlflip" id="tlMir">좌우</button><button class="tlflip" id="tlRot">회전</button><button class="tlflip" id="tlFlip">전환</button></span>
       </div>
       <div class="tlbtns">
         <button class="btn" id="tlPause">일시정지</button>
@@ -1330,7 +1330,7 @@ $('#measStop').addEventListener('click',stopMeasure);
 $('#measCancel').addEventListener('click',closeMeasure);
 
 /* ---------- 타임랩스 ---------- */
-var TL={on:false,frames:[],max:1800,every:2000,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0};
+var TL={on:false,frames:[],max:1800,every:2000,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0,mir:(function(){try{return +localStorage.getItem('tlmir')||0}catch(e){return 0}})()};
 var measMode='normal';
 var tlVid=$('#tlVid'),tlTime=$('#tlTime'),tlTag=$('#tlTag');
 var tlSaveScrim=$('#tlSaveScrim'),tlLen=$('#tlLen'),tlSize=$('#tlSize'),tlMsg=$('#tlMsg');
@@ -1366,7 +1366,7 @@ function tlApplyRot(){
   var f=tlVid.parentNode,fw=f.clientWidth,fh=f.clientHeight,odd=TL.rot%2===1;
   tlVid.style.width=(odd?fh:fw)+'px';tlVid.style.height=(odd?fw:fh)+'px';
   tlVid.style.objectFit='contain';
-  tlVid.style.transform='translate(-50%,-50%) rotate('+(TL.rot*90)+'deg) scaleX(1)';
+  tlVid.style.transform='translate(-50%,-50%) rotate('+(TL.rot*90)+'deg) scaleX('+(TL.mir?-1:1)+')';
 }
 function openCam(){
   var c={audio:false,video:{facingMode:TL.facing,width:{ideal:1280},height:{ideal:720}}};
@@ -1405,7 +1405,7 @@ function tlShot(){
   var ctx=tlCanvas.getContext('2d');
   var odd=TL.rot%2===1,sc=odd?Math.min(W/vh,H/vw):Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(TL.rot*Math.PI/2);
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(TL.rot*Math.PI/2);if(TL.mir)ctx.scale(-1,1);
   ctx.drawImage(tlVid,-dw/2,-dh/2,dw,dh);
   ctx.restore();
   tlFilter(ctx,W,H);
@@ -1537,6 +1537,7 @@ $('#tlPause').addEventListener('click',function(){
   this.textContent=TM.run?'일시정지':'재개';
 });
 $('#tlStop').addEventListener('click',stopMeasure);
+$('#tlMir').addEventListener('click',function(){TL.mir=TL.mir?0:1;try{localStorage.setItem('tlmir',String(TL.mir))}catch(e){}tlApplyRot()});
 $('#tlRot').addEventListener('click',function(){TL.rot=(TL.rot+1)%4;tlApplyRot()});
 window.addEventListener('resize',function(){if(TL.on)tlApplyRot()});
 $('#tlFlip').addEventListener('click',function(){
