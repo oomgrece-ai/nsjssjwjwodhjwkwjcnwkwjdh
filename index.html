@@ -618,6 +618,11 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 #view{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
 #view.mid,#view.yview{justify-content:flex-start}
 @media(min-width:700px){.shell,.shell.fit,.shell.wide,.shell.tall{max-width:760px}}
+.gcap{display:none}
+#summary .it:first-child{display:none}
+#summary{justify-content:center!important}
+#summary .it,#summary .it b{font-size:18px!important}
+#sync{display:none}
 .ymo{font-size:8px}.ygrid{grid-template-rows:10px repeat(7,auto)}
 </style>
 </head>
@@ -1046,7 +1051,7 @@ function renderDay(){
   if(el){
     if(keep!=null)el.scrollTop=keep;
     else{
-      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var bn=el.parentNode.nextElementSibling;while(bn){avail-=bn.offsetHeight+10;bn=bn.nextElementSibling}var cap=(window.innerWidth>=700)?30:21;var fit=Math.min(cap,Math.max(12,Math.floor((avail-26)/12)));
+      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var bn=el.parentNode.nextElementSibling;while(bn){avail-=bn.offsetHeight+10;bn=bn.nextElementSibling}var cap=(window.innerWidth>=700)?34:27;var fit=Math.min(cap,Math.max(12,Math.floor((avail-6)/12)));
       if(Math.abs(fit-rowH)>=1){rowH=fit;renderDay();return}
     }
     tlKey=k;
