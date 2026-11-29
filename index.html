@@ -1515,11 +1515,20 @@ function tlName(){
 }
 function tlDownload(){
   if(!TL.blob)return;
+  var f=null;
+  try{f=new File([TL.blob],tlName(),{type:TL.blob.type||TL.mime})}catch(e){}
+  var ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    tlMsg.textContent='공유창에서 "비디오 저장"';
+    navigator.share({files:[f]}).catch(function(){});
+    return;
+  }
+  var url=URL.createObjectURL(TL.blob);
   var a=document.createElement('a');
-  a.href=URL.createObjectURL(TL.blob);
-  a.download=tlName();
+  a.href=url;a.download=tlName();a.style.display='none';
   document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);if(a.parentNode)a.parentNode.removeChild(a)},5000);
+  if(ios)setTimeout(function(){window.open(url,'_blank')},300);
+  setTimeout(function(){URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a)},120000);
 }
 function tlShareFile(){
   if(!TL.blob)return;
