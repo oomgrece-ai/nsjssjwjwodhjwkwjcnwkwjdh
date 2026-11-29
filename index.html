@@ -1000,6 +1000,11 @@ function renderDay(){
     return '<div class="gcap">'+cap+'</div><div class="grow"><div class="glab">'+lab+'</div><div class="g2grid">'+bh+nl+'</div></div>';
   }
   var gridsHtml=gridHtml('s');
+  var slp=zBlocks.slice().sort(function(a,b){return a.start-b.start}).map(function(bk){
+    var st=new Date(bk.start),en=new Date(bk.start+bk.dur*60000);
+    var t=pad(st.getHours())+':'+pad(st.getMinutes())+'–'+pad(en.getHours())+':'+pad(en.getMinutes());
+    return '<div class="adjpill"><i class="z">수면</i>'+t+' '+fmt(bk.dur*60)+'<button data-slp="'+esc(bk.id)+'" data-t="'+t+'" data-d="'+Math.round(bk.dur)+'" aria-label="삭제">×</button></div>';
+  }).join('');
   var adj=day.m.filter(function(a){return a.d!==0}).map(function(a){
     return '<div class="adjpill">'+(a.g===SLEEP?'<i class="z">수면</i>':'<i>공부</i>')+fmt(Math.abs(a.d))+'<button data-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
   }).join('');
@@ -1013,6 +1018,7 @@ function renderDay(){
       '</div>'+
       '<div class="measure"><button id="measOpen" data-act="measure">측정</button></div>'+
       '<div class="dayrow"><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
+      (slp?'<div class="adjrow">'+slp+'</div>':'')+
       (adj?'<div class="adjrow">'+adj+'</div>':'')+
     '</div>';
 
@@ -1020,7 +1026,7 @@ function renderDay(){
   if(el){
     if(keep!=null)el.scrollTop=keep;
     else{
-      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var cap=(window.innerWidth>=700)?30:21;var fit=Math.min(cap,Math.max(12,Math.floor((avail-26)/12)));
+      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var bn=el.parentNode.nextElementSibling;while(bn){avail-=bn.offsetHeight+10;bn=bn.nextElementSibling}var cap=(window.innerWidth>=700)?30:21;var fit=Math.min(cap,Math.max(12,Math.floor((avail-26)/12)));
       if(Math.abs(fit-rowH)>=1){rowH=fit;renderDay();return}
     }
     tlKey=k;
@@ -1206,6 +1212,8 @@ viewEl.addEventListener('click',function(e){
     else if(act==='gomonth'){vm={y:vy,m:Number(a.dataset.m)};view='month';render()}
     return;
   }
+  var sp=e.target.closest('[data-slp]');
+  if(sp){openDel(sp.dataset.slp,sp.dataset.t,SLEEP,Number(sp.dataset.d));return}
   var x=e.target.closest('[data-del]');
   if(x){deleteRecord(x.dataset.del);return}
 });
