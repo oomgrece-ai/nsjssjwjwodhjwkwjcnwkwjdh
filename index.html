@@ -571,8 +571,7 @@ body{line-height:1.65}
 .mwrap{flex:0 0 auto}.mgrid{margin-top:10px}.cell{aspect-ratio:1/.8}.week{margin-top:12px}.legendrow{margin-top:10px}
 #summary{margin-top:8px;padding-top:10px}
 .tlframe{aspect-ratio:auto;height:100%}#tlVid{opacity:.01;pointer-events:none}#tlPrev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}
-.scrim.kb .pigbig{width:56px;height:52px}.scrim.kb .pigbig .pigsvg{width:56px;height:44px}.scrim.kb .pigbig .pigimg{width:56px;height:52px}
-.scrim.kb .chatpig{padding:0 0 4px;gap:6px}.scrim.kb .chatsheet,.chatsheet.kb{padding-bottom:10px}
+.scrim.kb .chatsheet,.chatsheet.kb{padding-bottom:10px}
 .scrim.kb .sheet.chatsheet{padding-bottom:10px}
 .tl2{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
 .gcap{font-size:var(--fs);letter-spacing:.3em;color:var(--soft);margin:0 0 3px 24px}
@@ -1960,7 +1959,7 @@ document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:fa
 document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 
-(function(){var vv=window.visualViewport;if(!vv)return;function fit(){if(!secOpen()){secScrim.style.height='';secScrim.style.top='';secScrim.classList.remove('kb');return}var kb=window.innerHeight-vv.height>80;secScrim.style.height=vv.height+'px';secScrim.style.top=vv.offsetTop+'px';secScrim.style.bottom='auto';secScrim.classList.toggle('kb',kb);window.scrollTo(0,0)}vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);secIn.addEventListener('focus',function(){setTimeout(fit,50);setTimeout(fit,350)});secIn.addEventListener('blur',function(){setTimeout(fit,120)})})();
+(function(){var vv=window.visualViewport;if(!vv)return;function fit(){var sh=secScrim.querySelector('.chatsheet');if(!secOpen()){sh.style.height='';sh.style.transform='';secScrim.classList.remove('kb');return}var kb=window.innerHeight-vv.height>80;sh.style.height=vv.height+'px';sh.style.transform='translateY('+vv.offsetTop+'px)';secScrim.classList.toggle('kb',kb);window.scrollTo(0,0)}vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);secIn.addEventListener('focus',function(){setTimeout(fit,50);setTimeout(fit,350)});secIn.addEventListener('blur',function(){setTimeout(fit,120)})})();
 restoreTimer();
 render();
 refresh();
