@@ -422,21 +422,21 @@ header .icon:last-child{margin-right:-4px}
 }
 .mode[aria-selected="true"]{background:var(--blush);color:var(--blush-ink)}
 .tlwrap{
-  position:absolute;inset:0;display:none;background:#111;
+  position:fixed;inset:0;z-index:9999;display:none;background:#000;
   flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
 }
-#measScrim.tlon .tlwrap{display:flex}
+.tlwrap.on{display:flex}
 #measScrim.tlon #measPick,#measScrim.tlon #measRun{display:none}
-.tlframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+.tlframe{position:relative;width:100%;height:100%;aspect-ratio:auto;background:#000;overflow:hidden}
 #tlVid{width:100%;height:100%;object-fit:cover;display:block}
 .tltime{
-  position:absolute;right:3.2%;bottom:6.5%;
+  position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));z-index:3;
   font-size:var(--fs);font-weight:300;line-height:1;letter-spacing:.06em;
   color:#FFFFFF;font-variant-numeric:tabular-nums;
   text-shadow:0 2px 8px rgba(0,0,0,.6);
 }
 .tlhud{
-  position:absolute;left:20px;right:20px;top:max(18px,env(safe-area-inset-top));z-index:2;
+  position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:2;
   display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
 .tltag{
@@ -450,10 +450,11 @@ header .icon:last-child{margin-right:-4px}
   font-size:var(--fs);font-weight:400;letter-spacing:.2em;text-indent:.2em;color:#FFFFFF;
 }
 .tlbtns{
-  position:absolute;left:22px;right:22px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2;
-  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:3;
+  display:flex;gap:12px;
 }
-.tlbtns .btn{min-height:46px;font-size:var(--fs);letter-spacing:.24em;text-indent:.24em;background:rgba(255,255,255,.92);color:var(--ink)}
+.tlbtns .btn{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.88);color:var(--ink)}
+.tlbtns svg{width:18px;height:18px;fill:currentColor;display:block}
 .tlbtns .btn.sage{background:rgba(255,255,255,.92);color:var(--sage-ink)}
 .tlshare{width:min(100%,330px)}
 
@@ -706,8 +707,8 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
         <span class="tlhb"><button class="tlflip" id="tlMir">좌우</button><button class="tlflip" id="tlFlip">전환</button></span>
       </div>
       <div class="tlbtns">
-        <button class="btn" id="tlPause">일시정지</button>
-        <button class="btn sage" id="tlStop">종료</button>
+        <button class="btn" id="tlPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
+        <button class="btn sage" id="tlStop" aria-label="종료"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
       </div>
     </div>
   </div>
@@ -1334,6 +1335,9 @@ $('#measCancel').addEventListener('click',closeMeasure);
 /* ---------- 타임랩스 ---------- */
 var TL={on:false,frames:[],max:900,every:500,timerId:0,stream:null,facing:'user',blob:null,mime:'',w:1280,h:720,busy:false,rot:0,mir:(function(){try{return +localStorage.getItem('tlmir')||0}catch(e){return 0}})()};
 var measMode='normal';
+var tlWrapEl=$('#tlWrap');document.body.appendChild(tlWrapEl);
+var TLPAUSE='<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>',TLPLAY='<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
+function tlPauseSet(run){var b=$('#tlPause');b.innerHTML=run?TLPAUSE:TLPLAY;b.setAttribute('aria-label',run?'일시정지':'재개')}
 var tlVid=$('#tlVid'),tlTime=$('#tlTime'),tlTag=$('#tlTag');
 var tlSaveScrim=$('#tlSaveScrim'),tlLen=$('#tlLen'),tlSize=$('#tlSize'),tlMsg=$('#tlMsg');
 var tlShareBtn=$('#tlShare'),tlDlBtn=$('#tlDl');
@@ -1350,19 +1354,27 @@ function tlMime(){
   for(var i=0;i<list.length;i++)if(MediaRecorder.isTypeSupported(list[i]))return list[i];
   return '';
 }
+function tlSize(){
+  var iw=window.innerWidth||393,ih=window.innerHeight||852;
+  if(ih>iw){TL.w=720;TL.h=Math.round(720*ih/iw/2)*2}else{TL.h=720;TL.w=Math.round(720*iw/ih/2)*2}
+}
+function tlFitDraw(ctx,src,sw,sh,W,H){
+  var k=Math.min(W/sw,H/sh),dw=sw*k,dh=sh*k;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
+}
 function startTL(){
-  var iw=window.innerWidth||393,ih=window.innerHeight||852,por=ih>iw;
-  if(por){TL.w=720;TL.h=Math.round(720*ih/iw/2)*2}else{TL.h=720;TL.w=Math.round(720*iw/ih/2)*2}
+  tlSize();TL.ew=TL.w;TL.eh=TL.h;
   TL.on=true;TL.frames=[];TL.blob=null;TL.every=500;TL.busy=false;
   tlTag.textContent=(TM.mode===SLEEP?'수면':(TM.tag||''));
   tlTime.textContent=tlClock(0);
-  measScrim.classList.add('tlon');
+  measScrim.classList.add('tlon');tlWrapEl.classList.add('on');tlPauseSet(true);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){tlFail('카메라 지원 안 됨');return}
   openCam();
 }
 function tlFail(msg){
   TL.on=false;
-  measScrim.classList.remove('tlon');
+  measScrim.classList.remove('tlon');tlWrapEl.classList.remove('on');
   stopCam();
   measMsg.textContent=msg;
 }
@@ -1394,7 +1406,7 @@ function stopCam(){
 function stopTL(){
   TL.on=false;
   stopCam();
-  measScrim.classList.remove('tlon');
+  measScrim.classList.remove('tlon');tlWrapEl.classList.remove('on');
 }
 /* 프레임 한 장: 카메라 그대로(좌우반전 없이) 16:9 cover 크롭 + 오른쪽 아래 공부시간 */
 function tlShot(){
@@ -1501,7 +1513,7 @@ function tlEncode(done){
 /* H.264 mp4로 직접 인코딩 (아이폰에서도 재생되는 일반 mp4) */
 function tlEncodeWC(frames,done){
   if(!frames.length){done(null);return}
-  var W=TL.w,H=TL.h,fin=false;
+  var W=TL.ew||TL.w,H=TL.eh||TL.h,fin=false;
   function end(b){if(fin)return;fin=true;done(b)}
   var cfg={codec:'avc1.640028',width:W,height:H,bitrate:4000000,framerate:30};
   VideoEncoder.isConfigSupported(cfg).then(function(r){
@@ -1522,7 +1534,7 @@ function tlEncodeWC(frames,done){
       var fb=frames[i++];
       if(i%30===0)tlMsg.textContent=Math.round(i/frames.length*100)+'%';
       createImageBitmap(fb).then(function(bm){
-        ctx.drawImage(bm,0,0,W,H);if(bm.close)bm.close();
+        tlFitDraw(ctx,bm,bm.width,bm.height,W,H);if(bm.close)bm.close();
         for(var d=0;d<dup;d++){
           var vf=new VideoFrame(cvs,{timestamp:Math.round(k*1000000/30),duration:Math.round(1000000/30)});
           enc.encode(vf,{keyFrame:k%60===0});vf.close();k++;
@@ -1537,7 +1549,7 @@ function tlEncodeMR(done){
   var frames=TL.frames;TL.frames=[];
   var mime=tlMime();
   if(!frames.length||!mime){done(null);return}
-  var cvs=document.createElement('canvas');cvs.width=TL.w;cvs.height=TL.h;
+  var cvs=document.createElement('canvas');cvs.width=TL.ew||TL.w;cvs.height=TL.eh||TL.h;
   var ctx=cvs.getContext('2d');
   if(!cvs.captureStream){done(null);return}
   var st=cvs.captureStream(30);
@@ -1562,10 +1574,10 @@ function tlEncodeMR(done){
     var wait=(i===1)?260:dt;
     var after=function(){setTimeout(next,wait)};
     if(window.createImageBitmap){
-      createImageBitmap(fb).then(function(bm){ctx.drawImage(bm,0,0,TL.w,TL.h);if(bm.close)bm.close();after()}).catch(function(){after()});
+      createImageBitmap(fb).then(function(bm){tlFitDraw(ctx,bm,bm.width,bm.height,cvs.width,cvs.height);if(bm.close)bm.close();after()}).catch(function(){after()});
     }else{
       var img=new Image();
-      img.onload=function(){ctx.drawImage(img,0,0,TL.w,TL.h);URL.revokeObjectURL(img.src);after()};
+      img.onload=function(){tlFitDraw(ctx,img,img.naturalWidth,img.naturalHeight,cvs.width,cvs.height);URL.revokeObjectURL(img.src);after()};
       img.onerror=function(){after()};
       img.src=URL.createObjectURL(fb);
     }
@@ -1608,11 +1620,11 @@ $('#measMode').addEventListener('click',function(e){
 });
 $('#tlPause').addEventListener('click',function(){
   toggleMeasure();
-  this.textContent=TM.run?'일시정지':'재개';
+  tlPauseSet(TM.run);
 });
 $('#tlStop').addEventListener('click',stopMeasure);
 $('#tlMir').addEventListener('click',function(){TL.mir=TL.mir?0:1;try{localStorage.setItem('tlmir',String(TL.mir))}catch(e){}tlApplyRot()});
-window.addEventListener('resize',function(){if(TL.on)tlApplyRot()});
+window.addEventListener('resize',function(){if(TL.on){tlSize();tlApplyRot()}});
 $('#tlFlip').addEventListener('click',function(){
   TL.facing=(TL.facing==='user')?'environment':'user';
   stopCam();
