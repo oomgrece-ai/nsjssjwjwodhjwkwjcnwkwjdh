@@ -198,6 +198,7 @@ header .icon:last-child{margin-right:-4px}
 .adjpill i.z{color:var(--powder-ink)}
 .adjpill button{width:18px;height:18px;display:grid;place-items:center;color:var(--dim);font-size:var(--fs);font-weight:300,line-height:1}
 .adjpill button:active{color:var(--ink)}
+.adjrow.sl{gap:3px;margin-top:6px}.adjrow.sl .adjpill{font-size:10px;padding:1px 2px 1px 6px;gap:3px;letter-spacing:.02em}.adjrow.sl .adjpill button{width:14px;height:14px;font-size:10px}
 
 /* ---------- 한 달 ---------- */
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -386,6 +387,14 @@ header .icon:last-child{margin-right:-4px}
 }
 .msleep .i{font-size:var(--fs);font-weight:300;color:var(--powder-ink);opacity:.6;width:14px;flex:0 0 auto}
 .msleep .t{font-size:var(--fs);font-weight:400;letter-spacing:.18em;color:var(--powder-ink)}
+.mmenu{position:absolute;right:20px;top:max(30px,env(safe-area-inset-top));width:34px;height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:transparent;z-index:2}
+.mmenu i{display:block;width:16px;height:1.5px;background:var(--mid)}
+.adjp{position:absolute;inset:0;background:#fff;z-index:5;display:none;flex-direction:column;justify-content:center;gap:16px;padding:max(34px,env(safe-area-inset-top)) 26px max(28px,env(safe-area-inset-bottom))}
+.adjp.on{display:flex}
+.adjb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.adjb .mode[aria-selected="true"]{background:var(--blush);color:var(--blush-ink)}
+.adjnum{align-items:center}.adjnum input{width:64px;font-size:16px;text-align:center;padding:8px 4px;background:var(--line);border:0;border-radius:0;color:var(--ink)}.adjnum span{font-size:var(--fs);color:var(--mid)}
+.adjb .btn{min-width:110px}
 .mfoot{position:absolute;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));display:flex;justify-content:center}
 .mfoot button{font-size:var(--fs);font-weight:300;letter-spacing:.34em;text-indent:.34em;color:var(--soft);padding:10px 18px}
 .mfoot button:active{color:var(--ink)}
@@ -630,7 +639,6 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
       <button class="tab" role="tab" data-tab="day" aria-selected="true">하루</button>
       <button class="tab" role="tab" data-tab="month" aria-selected="false">한 달</button>
       <button class="tab" role="tab" data-tab="year" aria-selected="false">일 년</button>
-      <button class="tab" role="tab" data-tab="todo" aria-selected="false">할 일</button>
     </nav>
     <section id="view" role="tabpanel"></section>
     <footer id="summary"></footer>
@@ -676,6 +684,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 <div id="measScrim" role="dialog" aria-modal="true" aria-labelledby="measTitle">
   <div class="meas">
     <div id="measPick">
+      <button class="mmenu" id="measMenu" aria-label="보정"><i></i><i></i><i></i></button>
       <div class="mk" id="measTitle">측정</div>
       <div class="modes" id="measMode" role="group" aria-label="측정 방식">
         <button class="mode" data-mode="normal" aria-selected="true">일반</button>
@@ -683,6 +692,14 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
       </div>
       <div class="mpick2" id="measSubj"></div>
       <div class="mfoot"><button id="measClose">취소</button></div>
+    </div>
+    <div class="adjp" id="adjPanel">
+      <div class="mk">보정</div>
+      <div class="adjb" id="adjSubj"></div>
+      <div class="adjb"><button class="mode" id="adjPlus" aria-selected="true">더하기</button><button class="mode" id="adjMinus" aria-selected="false">빼기</button></div>
+      <div class="adjb adjnum"><input id="adjH" type="number" inputmode="numeric" min="0" max="23" placeholder="0"><span>시간</span><input id="adjM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>분</span></div>
+      <p class="mmsg" id="adjMsg" aria-live="polite"></p>
+      <div class="adjb"><button class="btn sage" id="adjSave">저장</button><button class="btn" id="adjClose">닫기</button></div>
     </div>
     <div class="mstep2" id="measRun">
       <span class="mtag" id="measTag">학교</span>
@@ -1017,7 +1034,7 @@ function renderDay(){
       '</div>'+
       '<div class="measure"><button id="measOpen" data-act="measure">측정</button></div>'+
       '<div class="dayrow"><div class="tl2" id="tl" style="--h:'+H+'px">'+gridsHtml+'</div></div>'+
-      (slp?'<div class="adjrow">'+slp+'</div>':'')+
+      (slp?'<div class="adjrow sl">'+slp+'</div>':'')+
       (adj?'<div class="adjrow">'+adj+'</div>':'')+
     '</div>';
 
@@ -1250,6 +1267,27 @@ function paintMeasure(){
   else measSince.textContent='';
   if(TL.on)tlTime.textContent=tlClock(Math.floor(elapsedMs()/1000));
 }
+var ADJ={s:'',sign:1};
+function adjPaint(){
+  var h=SUBJECTS.concat([SLEEP]).map(function(x){return '<button class="mode" data-as="'+esc(x)+'" aria-selected="'+(ADJ.s===x)+'">'+esc(x)+'</button>'}).join('');
+  $('#adjSubj').innerHTML=h;
+  $('#adjPlus').setAttribute('aria-selected',String(ADJ.sign>0));$('#adjMinus').setAttribute('aria-selected',String(ADJ.sign<0));
+}
+$('#measMenu').addEventListener('click',function(){ADJ.s=ADJ.s||SUBJECTS[0];$('#adjH').value='';$('#adjM').value='';$('#adjMsg').textContent='';adjPaint();$('#adjPanel').classList.add('on')});
+$('#adjClose').addEventListener('click',function(){$('#adjPanel').classList.remove('on')});
+$('#adjSubj').addEventListener('click',function(e){var b=e.target.closest('[data-as]');if(!b)return;ADJ.s=b.dataset.as;adjPaint()});
+$('#adjPlus').addEventListener('click',function(){ADJ.sign=1;adjPaint()});
+$('#adjMinus').addEventListener('click',function(){ADJ.sign=-1;adjPaint()});
+$('#adjSave').addEventListener('click',function(){
+  var m=(parseInt($('#adjH').value,10)||0)*60+(parseInt($('#adjM').value,10)||0);
+  if(m<=0){$('#adjMsg').textContent='시간을 넣어줘';return}
+  var rec={id:uid(),date:todayKey(),time:'',minutes:ADJ.sign*m,subject:String(ADJ.s).slice(0,20)};
+  $('#adjMsg').textContent='';
+  addRecord(rec,function(res){
+    if(res&&res.ok){$('#adjPanel').classList.remove('on');measScrim.classList.remove('open')}
+    else $('#adjMsg').textContent='저장 안 됨';
+  });
+});
 function openMeasure(){
   hideTip();
   measMsg.textContent='';
