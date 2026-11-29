@@ -198,7 +198,7 @@ header .icon:last-child{margin-right:-4px}
 .adjpill i.z{color:var(--powder-ink)}
 .adjpill button{width:18px;height:18px;display:grid;place-items:center;color:var(--dim);font-size:var(--fs);font-weight:300,line-height:1}
 .adjpill button:active{color:var(--ink)}
-.adjrow.sl{gap:3px;margin:20px auto 0;width:calc(24px + 12*var(--h));padding-left:24px;box-sizing:border-box;justify-content:flex-start}.adjrow.sl .adjpill{font-size:10px;padding:1px 2px 1px 6px;gap:3px;letter-spacing:.02em}.adjrow.sl .adjpill button{width:14px;height:14px;font-size:10px}
+.adjrow.sl{gap:3px;margin:20px auto 0;width:calc(24px + 6*var(--h));padding-left:24px;box-sizing:border-box;justify-content:flex-start}.adjrow.sl .adjpill{font-size:10px;padding:1px 2px 1px 6px;gap:3px;letter-spacing:.02em}.adjrow.sl .adjpill button{width:14px;height:14px;font-size:10px}
 
 /* ---------- 한 달 ---------- */
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -590,7 +590,7 @@ body{line-height:1.65}
 .grow{display:flex}
 .glab{width:24px;display:flex;flex-direction:column;font-size:var(--fs);color:var(--soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .glab span{height:var(--h);line-height:var(--h)}
-.g2grid{position:relative;width:calc(12*var(--h));height:calc(12*var(--h));background-color:#F8F6F5;background-image:linear-gradient(to right,#fff 1px,transparent 1px),linear-gradient(#fff 1px,transparent 1px);background-size:var(--h) var(--h)}
+.g2grid{position:relative;width:calc(6*var(--h));height:calc(24*var(--h));background-color:#F8F6F5;background-image:linear-gradient(to right,#fff 1px,transparent 1px),linear-gradient(#fff 1px,transparent 1px);background-size:var(--h) var(--h)}
 .nowcell{position:absolute;box-shadow:inset 0 0 0 1px var(--sage2);pointer-events:none}
 .pbub,.pbub.sad,.pbub.happy,.pbub.normal{background:var(--blush);color:var(--blush-ink)}
 .pbub.urgent{background:var(--blush2);color:#8F5A6A}
@@ -1009,20 +1009,20 @@ function renderDay(){
   var nowOff=(now-ws)/60000;
   function gridHtml(kind){
     var lab='',i,bh='',cap=(kind==='s'?'공부':'수면');
-    for(i=0;i<12;i++)lab+='<span>'+pad((5+i*2)%24)+'</span>';
+    for(i=0;i<24;i++)lab+='<span>'+pad((5+i)%24)+'</span>';
     blocks.forEach(function(bk){
       if((kind==='z')!==bk.sleep)return;
       var s0=Math.floor(bk.off/10), s1=Math.ceil((bk.off+bk.dur)/10);
       if(s1<=s0)s1=s0+1;
       var st=new Date(bk.start), t=pad(st.getHours())+':'+pad(st.getMinutes()), s=s0;
       while(s<s1){
-        var row=Math.floor(s/12), col=s%12, n=Math.min(s1,(row+1)*12)-s;
+        var row=Math.floor(s/6), col=s%6, n=Math.min(s1,(row+1)*6)-s;
         bh+='<button class="blk '+kind+'" data-blk="'+esc(bk.id)+'" data-t="'+t+'" data-g="'+esc(bk.g)+'" data-d="'+Math.round(bk.dur)+'" aria-label="'+t+' '+fmt(bk.dur*60)+(bk.g?' '+esc(bk.g):'')+'" style="top:'+(row*H)+'px;left:'+(col*H)+'px;width:'+(n*H)+'px;height:'+H+'px"></button>';
         s+=n;
       }
     });
     var nl='';
-    if(isToday&&nowOff>=0&&nowOff<1440){var ns=Math.floor(nowOff/10);nl='<i class="nowcell" style="top:'+(Math.floor(ns/12)*H)+'px;left:'+((ns%12)*H)+'px;width:'+H+'px;height:'+H+'px"></i>'}
+    if(isToday&&nowOff>=0&&nowOff<1440){var ns=Math.floor(nowOff/10);nl='<i class="nowcell" style="top:'+(Math.floor(ns/6)*H)+'px;left:'+((ns%6)*H)+'px;width:'+H+'px;height:'+H+'px"></i>'}
     return '<div class="gcap">'+cap+'</div><div class="grow"><div class="glab">'+lab+'</div><div class="g2grid">'+bh+nl+'</div></div>';
   }
   var gridsHtml=gridHtml('s');
@@ -1052,7 +1052,7 @@ function renderDay(){
   if(el){
     if(keep!=null)el.scrollTop=keep;
     else{
-      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var bn=el.parentNode.nextElementSibling;while(bn){avail-=bn.offsetHeight+10;bn=bn.nextElementSibling}var cap=(window.innerWidth>=700)?34:27;var fit=Math.min(cap,Math.max(12,Math.floor((avail-6)/12)));
+      var vw=$('#view'),avail=vw.clientHeight-(el.getBoundingClientRect().top-vw.getBoundingClientRect().top)-6;var bn=el.parentNode.nextElementSibling;while(bn){avail-=bn.offsetHeight+10;bn=bn.nextElementSibling}var cap=(window.innerWidth>=700)?30:30;var fit=Math.min(cap,Math.max(12,Math.floor((avail-6)/24)));
       if(Math.abs(fit-rowH)>=1){rowH=fit;renderDay();return}
     }
     tlKey=k;
