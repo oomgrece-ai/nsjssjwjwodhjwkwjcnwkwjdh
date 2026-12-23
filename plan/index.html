@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내계획</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#fff;color:#4a4a4a;font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px 12px 40px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:22px;margin:0 auto 0 0;color:#413a42}
+button{font:inherit;font-size:13px;min-height:40px;padding:0 12px;border:1px solid #cbcbcb;background:#fff;color:#4a4a4a;cursor:pointer}
+button[aria-pressed=true]{background:#fdeae6;border-color:#776164}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #bbb;border-left:1px solid #bbb}
+.c{aspect-ratio:1;border:0;border-right:1px solid #bbb;border-bottom:1px solid #bbb;min-height:0;padding:4px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden}
+.c.k{background:#f1d3cc;font-weight:700}
+.c.d{background:#eeefdc;text-decoration:line-through;color:#6b6b6b}
+#wrap{overflow-x:auto}
+#all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:840px}
+#all .c{font-size:11px;padding:2px}
+p{font-size:12px;color:#776164;margin:8px 0}
+</style></head><body><main>
+<header><h1>내계획</h1>
+<button id="bOne" aria-pressed="true">한 칸씩</button><button id="bAll" aria-pressed="false">전체</button><button id="bLock">잠그기</button></header>
+<form id="lock"><label for="pw">암호</label><br><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" style="font-size:16px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box"><br><label><input id="keep" type="checkbox"> 이 기기에서 기억하기</label> <button>열기</button></form>
+<p id="st" role="status"></p>
+<div id="wrap"></div>
+<p id="help"></p>
+</main>
+<script>
+
+let data=null,view="one",cur=4;
+const $=id=>document.getElementById(id);
+const isKey=(b,i)=>i===4||b===4;
+function cell(b,i){
+  const e=document.createElement("button");e.className="c";
+  e.textContent=data.blocks["b"+b][i];
+  if(isKey(b,i))e.classList.add("k");
+  if(data.done&&data.done[b+"_"+i])e.classList.add("d");
+  e.onclick=()=>tap(b,i);return e;
+}
+function grid(b){const g=document.createElement("div");g.className="g";for(let i=0;i<9;i++)g.append(cell(b,i));return g}
+function render(){
+  if(!data)return;
+  const w=$("wrap");w.textContent="";
+  if(view==="all"){const a=document.createElement("div");a.id="all";for(let b=0;b<9;b++)a.append(grid(b));w.append(a)}
+  else{
+    if(cur!==4){const back=document.createElement("button");back.textContent="← 가운데로";back.onclick=()=>{cur=4;render()};w.append(back)}
+    const g=grid(cur);g.style.fontSize="13px";g.style.marginTop="8px";w.append(g);
+  }
+  const n=Object.values(data.done||{}).filter(Boolean).length;
+  $("st").textContent="완료 "+n+" / 72";
+  $("help").textContent=view==="one"&&cur===4?"분홍 영역을 누르면 세부 계획이 열려요.":"칸을 누르면 완료 표시가 돼요.";
+}
+function tap(b,i){
+  if(isKey(b,i)){ if(view==="one"){cur=b===4?i:4;render()} return }
+  const k=b+"_"+i;data.done[k]=!data.done[k];
+  try{localStorage.setItem("plan-done",JSON.stringify(data.done))}catch(e){}
+  render();
+}
+function press(){$("bOne").setAttribute("aria-pressed",view==="one");$("bAll").setAttribute("aria-pressed",view==="all")}
+$("bOne").onclick=()=>{view="one";cur=4;press();render()};
+$("bAll").onclick=()=>{view="all";press();render()};
+$("bLock").onclick=()=>{try{localStorage.removeItem("plan-pw")}catch(e){}location.reload()};
+const BOX={"s": "Davvi/9Ruv+OjqErLYyfJg==", "i": "IsSBuhCMxr7uCYIg", "c": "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"};
+const bin=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function open_(pw){
+  const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:bin(BOX.s),iterations:600000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:bin(BOX.i)},key,bin(BOX.c));
+  let done={};try{done=JSON.parse(localStorage.getItem("plan-done"))||{}}catch(e){}
+  data={blocks:JSON.parse(new TextDecoder().decode(raw)),done};
+  $("lock").hidden=true;render();
+}
+$("lock").onsubmit=async ev=>{ev.preventDefault();const pw=$("pw").value.trim();$("st").textContent="여는 중…";
+  try{await open_(pw);if($("keep").checked)try{localStorage.setItem("plan-pw",pw)}catch(e){}}
+  catch(e){$("st").textContent="암호가 맞지 않아요."}};
+(async()=>{let p=null;try{p=localStorage.getItem("plan-pw")}catch(e){}if(p)try{await open_(p)}catch(e){}})();
+</script></body></html>
