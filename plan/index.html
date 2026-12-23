@@ -14,20 +14,53 @@ button[aria-pressed=true]{background:#fdeae6;border-color:#776164}
 .c.k{background:#f1d3cc;font-weight:700}
 .c.d{background:#eeefdc;text-decoration:line-through;color:#6b6b6b}
 #wrap{overflow-x:auto}
+.nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}
+.r{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid #dfdfdf;padding:10px 4px;align-items:baseline}
+.r span:first-child{flex:0 0 92px;color:#776164;font-size:12px}
+.r.d{background:#eeefdc;text-decoration:line-through}
 #all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:840px}
 #all .c{font-size:11px;padding:2px}
 p{font-size:12px;color:#776164;margin:8px 0}
-</style></head><body><main>
+</style></head><body><form id="pin" style="max-width:320px;margin:80px auto;padding:0 16px;text-align:center">
+<label for="pw">암호</label><br><input id="pw" type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;text-align:center;padding:8px;margin:10px 0;width:100%;box-sizing:border-box"><br><button>열기</button><p id="bad" role="status"></p></form>
+<form id="key" hidden style="max-width:420px;margin:40px auto;padding:0 16px">
+<p>이 기기에서 처음 한 번만 GitHub 토큰을 넣어 주세요.</p>
+<label for="tk">토큰</label><input id="tk" type="password" autocomplete="off" autocapitalize="off" style="font-size:16px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box"><button>연결</button><p id="kbad" role="status"></p></form>
+<main hidden>
 <header><h1>내계획</h1>
-<button id="bOne" aria-pressed="true">한 칸씩</button><button id="bAll" aria-pressed="false">전체</button><button id="bLock">잠그기</button></header>
-<form id="lock"><label for="pw">암호</label><br><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" style="font-size:16px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box"><br><label><input id="keep" type="checkbox"> 이 기기에서 기억하기</label> <button>열기</button></form>
-<p id="st" role="status"></p>
+<button id="bDay" aria-pressed="true">오늘</button><button id="bOne" aria-pressed="false">한 칸씩</button><button id="bAll" aria-pressed="false">전체</button><button id="bEdit" aria-pressed="false">수정</button></header>
+<p id="st">불러오는 중…</p>
 <div id="wrap"></div>
 <p id="help"></p>
 </main>
 <script>
-
-let data=null,view="one",cur=4;
+const API="https://api.github.com/repos/oomgrece-ai/ai-hub-sync/contents/plan/my-plan.json";
+function github(){
+  const subs={},tok=()=>{try{return localStorage.getItem("plan-token")}catch(e){return null}};
+  const head=()=>({Authorization:"Bearer "+tok(),Accept:"application/vnd.github+json"});
+  const dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+  const enc=t=>{let b="";new TextEncoder().encode(t).forEach(x=>b+=String.fromCharCode(x));return btoa(b)};
+  async function read(){const r=await fetch(API,{headers:head(),cache:"no-store"});if(!r.ok)throw new Error(r.status);const j=await r.json();return{sha:j.sha,file:JSON.parse(dec(j.content))}}
+  const view=(f,n)=>n==="plan/days"?{days:f.days,done:f.dayDone||{}}:{blocks:f.blocks,done:f.done||{}};
+  const emit=f=>Object.entries(subs).forEach(([n,cb])=>cb.ok({exists:true,data:()=>view(f,n)}));
+  async function load(){if(!tok())return;try{emit((await read()).file)}catch(e){Object.values(subs).forEach(c=>c.bad(e))}}
+  async function write(n,patch){
+    for(let i=0;i<3;i++){
+      const{sha,file}=await read();
+      if(patch.blocks)file.blocks=patch.blocks;
+      if(patch.done){const k=n==="plan/days"?"dayDone":"done";file[k]={...(file[k]||{}),...patch.done}}
+      file.updated_at=new Date().toISOString();file.updated_by="site";
+      const r=await fetch(API,{method:"PUT",headers:head(),body:JSON.stringify({message:"내계획 업데이트",content:enc(JSON.stringify(file,null,1)),sha})});
+      if(r.ok)return;
+      if(r.status!==409)throw new Error(r.status);
+    }
+    throw new Error("conflict");
+  }
+  let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(load,0)};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+  return{reload:load,doc:n=>({onSnapshot:(ok,bad)=>{subs[n]={ok,bad};later()},update:p=>write(n,p)})};
+}
+let db=null,data=null,view="day",day=null,plan=null,cur=4,edit=false,busy=Promise.resolve();
 const $=id=>document.getElementById(id);
 const isKey=(b,i)=>i===4||b===4;
 function cell(b,i){
@@ -38,7 +71,28 @@ function cell(b,i){
   e.onclick=()=>tap(b,i);return e;
 }
 function grid(b){const g=document.createElement("div");g.className="g";for(let i=0;i<9;i++)g.append(cell(b,i));return g}
+function today(){return new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"})}
+function renderDay(){
+  const w=$("wrap");w.textContent="";
+  $("help").textContent="항목을 누르면 완료 표시가 돼요. 바꾸고 싶으면 Claude에게 말하면 돼요.";
+  if(!plan){$("st").textContent="계획을 불러오는 중…";return}
+  const keys=Object.keys(plan.days).sort();
+  if(!day)day=keys.includes(today())?today():keys[keys.length-1];
+  const at=keys.indexOf(day),nav=document.createElement("div");nav.className="nav";
+  const mk=(t,n)=>{const e=document.createElement("button");e.textContent=t;e.disabled=n<0||n>=keys.length;e.onclick=()=>{day=keys[n];renderDay()};return e};
+  const h=document.createElement("strong");h.textContent=new Date(day+"T00:00:00+09:00").toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"Asia/Seoul"});
+  nav.append(mk("← 이전",at-1),h,mk("다음 →",at+1));w.append(nav);
+  let n=0;
+  plan.days[day].forEach((it,i)=>{const k=day+"_"+i,e=document.createElement("button"),a=document.createElement("span"),b=document.createElement("span");
+    e.className="r";a.textContent=it.t;b.textContent=it.x;e.append(a,b);
+    const on=!!(plan.done||{})[k];if(on){e.classList.add("d");n++}e.setAttribute("aria-pressed",on);
+    e.onclick=()=>{const done={...(plan.done||{})};done[k]=!on;plan={...plan,done};renderDay();
+      busy=busy.then(()=>db.doc("plan/days").update({done:{[k]:!on}})).catch(()=>{$("st").textContent="저장하지 못했어요. 새로고침해 주세요."})};
+    w.append(e)});
+  $("st").textContent="완료 "+n+" / "+plan.days[day].length+(day===today()?"":" · 오늘이 아닌 날짜");
+}
 function render(){
+  if(view==="day"){renderDay();return}
   if(!data)return;
   const w=$("wrap");w.textContent="";
   if(view==="all"){const a=document.createElement("div");a.id="all";for(let b=0;b<9;b++)a.append(grid(b));w.append(a)}
@@ -48,30 +102,45 @@ function render(){
   }
   const n=Object.values(data.done||{}).filter(Boolean).length;
   $("st").textContent="완료 "+n+" / 72";
-  $("help").textContent=view==="one"&&cur===4?"분홍 영역을 누르면 세부 계획이 열려요.":"칸을 누르면 완료 표시가 돼요.";
+  $("help").textContent=edit?"칸을 누르면 글을 고칠 수 있어요.":view==="one"&&cur===4?"분홍 영역을 누르면 세부 계획이 열려요.":"칸을 누르면 완료 표시가 돼요.";
 }
+function save(patch){busy=busy.then(()=>db.doc("plan/main").update(patch)).catch(()=>{$("st").textContent="저장하지 못했어요. 새로고침 후 다시 해 주세요."})}
 function tap(b,i){
+  if(edit){
+    if(document.querySelector("form"))return;
+    const f=document.createElement("form"),t=document.createElement("input"),ok=document.createElement("button"),no=document.createElement("button");
+    t.value=data.blocks["b"+b][i];t.setAttribute("aria-label","칸 내용");t.style.cssText="font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:8px;margin:8px 0";
+    ok.textContent="저장";no.textContent="취소";no.type="button";no.onclick=()=>f.remove();
+    f.onsubmit=ev=>{ev.preventDefault();const v=t.value.trim();if(!v)return;
+      const blocks=JSON.parse(JSON.stringify(data.blocks));blocks["b"+b][i]=v;
+      if(b===4&&i!==4)blocks["b"+i][4]=v; if(i===4&&b!==4)blocks.b4[b]=v;
+      data={...data,blocks};f.remove();render();save({blocks})};
+    f.append(t,ok,no);$("wrap").before(f);t.focus();return;
+  }
   if(isKey(b,i)){ if(view==="one"){cur=b===4?i:4;render()} return }
-  const k=b+"_"+i;data.done[k]=!data.done[k];
-  try{localStorage.setItem("plan-done",JSON.stringify(data.done))}catch(e){}
-  render();
+  const k=b+"_"+i,done={...(data.done||{})};done[k]=!done[k];data={...data,done};render();save({done:{[k]:done[k]}});
 }
-function press(){$("bOne").setAttribute("aria-pressed",view==="one");$("bAll").setAttribute("aria-pressed",view==="all")}
+function press(){$("bDay").setAttribute("aria-pressed",view==="day");$("bOne").setAttribute("aria-pressed",view==="one");$("bAll").setAttribute("aria-pressed",view==="all");$("bEdit").setAttribute("aria-pressed",edit)}
+$("bDay").onclick=()=>{view="day";day=null;press();render()};
 $("bOne").onclick=()=>{view="one";cur=4;press();render()};
 $("bAll").onclick=()=>{view="all";press();render()};
-$("bLock").onclick=()=>{try{localStorage.removeItem("plan-pw")}catch(e){}location.reload()};
-const BOX={"s": "Davvi/9Ruv+OjqErLYyfJg==", "i": "IsSBuhCMxr7uCYIg", "c": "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"};
-const bin=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-async function open_(pw){
-  const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
-  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:bin(BOX.s),iterations:600000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["decrypt"]);
-  const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:bin(BOX.i)},key,bin(BOX.c));
-  let done={};try{done=JSON.parse(localStorage.getItem("plan-done"))||{}}catch(e){}
-  data={blocks:JSON.parse(new TextDecoder().decode(raw)),done};
-  $("lock").hidden=true;render();
-}
-$("lock").onsubmit=async ev=>{ev.preventDefault();const pw=$("pw").value.trim();$("st").textContent="여는 중…";
-  try{await open_(pw);if($("keep").checked)try{localStorage.setItem("plan-pw",pw)}catch(e){}}
-  catch(e){$("st").textContent="암호가 맞지 않아요."}};
-(async()=>{let p=null;try{p=localStorage.getItem("plan-pw")}catch(e){}if(p)try{await open_(p)}catch(e){}})();
+$("bEdit").onclick=()=>{edit=!edit;press();render()};
+(async()=>{
+  db=github();
+  db.doc("plan/days").onSnapshot(s=>{if(s.exists){plan=s.data();if(view==="day")renderDay()}},()=>{$("st").textContent="불러오지 못했어요."});
+  db.doc("plan/main").onSnapshot(s=>{if(s.exists){data=s.data();if(view!=="day")render()}else $("st").textContent="아직 저장된 계획이 없어요."},()=>{$("st").textContent="불러오지 못했어요."});
+})();
+(function(){
+  const open_=()=>{$("pin").hidden=true;let t=null;try{t=localStorage.getItem("plan-token")}catch(e){}
+    if(t)document.querySelector("main").hidden=false;else $("key").hidden=false};
+  try{if(localStorage.getItem("plan-open")==="1")open_()}catch(e){}
+  $("key").onsubmit=async e=>{e.preventDefault();const t=$("tk").value.trim();$("kbad").textContent="확인 중…";
+    const r=await fetch(API,{headers:{Authorization:"Bearer "+t}}).catch(()=>null);
+    if(!r||!r.ok){$("kbad").textContent="이 토큰으로는 연결이 안 돼요.";return}
+    try{localStorage.setItem("plan-token",t)}catch(x){$("kbad").textContent="이 브라우저는 저장이 막혀 있어요.";return}
+    $("key").hidden=true;document.querySelector("main").hidden=false;db.reload()};
+  $("pin").onsubmit=e=>{e.preventDefault();
+    if($("pw").value==="1119"){open_();try{localStorage.setItem("plan-open","1")}catch(x){}}
+    else $("bad").textContent="암호가 맞지 않아요."};
+})();
 </script></body></html>
